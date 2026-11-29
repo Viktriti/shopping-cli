@@ -1,17 +1,18 @@
 from functools import wraps
 
 def log_calls(func):
-    func
+    @wraps(func)
     def wrapper(*args, **kwargs):
         print("Вызов функции:", func.__name__)
         print("Аргументы:", args, kwargs)
         result = func(*args, **kwargs)
         print("Результат:", result)
         return result
+
     return wrapper
 
 def count_calls(func):
-    func
+    @wraps(func)
     def wrapper(*args, **kwargs):
         wrapper.call_count += 1
         return func(*args, **kwargs)
@@ -26,7 +27,7 @@ def retry(times=3):
         )
 
     def decorator(func):
-        func
+        @wraps(func)
         def wrapper(*args, **kwargs):
             for i in range(times):
                 try:
@@ -35,5 +36,7 @@ def retry(times=3):
                     print(f"Попытка {i + 1}: {e}")
                     if i == times - 1:
                         raise
+
         return wrapper
+
     return decorator
