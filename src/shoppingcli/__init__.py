@@ -12,12 +12,12 @@ from .decorators import (
 )
 
 from .analyzers import (
+    ShoppingCart,
     total_price,
     check_order,
 )
 
 from .pipeline import (
-    ShoppingCart,
     CheckoutPipeline,
     show_items,
 )
@@ -32,9 +32,9 @@ __all__ = [
     "log_calls",
     "count_calls",
     "retry",
+    "ShoppingCart",
     "total_price",
     "check_order",
-    "ShoppingCart",
     "CheckoutPipeline",
     "show_items",
 ]

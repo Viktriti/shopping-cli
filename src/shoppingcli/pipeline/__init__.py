@@ -1,11 +1,8 @@
-from .processor import (
-    ShoppingCart,
-    CheckoutPipeline,
-    show_items,
-)
+from .processor import CheckoutPipeline, show_items
+from ..analyzers import ShoppingCart
 
 __all__ = [
-    "ShoppingCart",
     "CheckoutPipeline",
+    "ShoppingCart",
     "show_items",
 ]
