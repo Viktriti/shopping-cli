@@ -1,7 +1,17 @@
+# Кэш Python
 __pycache__/
 *.pyc
+*.pyo
+
+# Виртуальные окружения
 .venv/
 venv/
+
+# Настройки редакторов
+.idea/
+.vscode/
+
+# Результаты работы программы
 data/output.json
 data/output.txt
 data/app.log
