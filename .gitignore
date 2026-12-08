@@ -15,3 +15,10 @@ venv/
 data/output.json
 data/output.txt
 data/app.log
+
+# Журнал работы программы
+data/app.log
+
+# Временные файлы профилирования
+*.prof
+*.out
