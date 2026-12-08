@@ -5,14 +5,13 @@ import logging
 import math
 import sys
 
-# Работа с путями к файлам и папкам
+# Подключение класса для работы с файлами и папками
 from pathlib import Path
 
-# Управление выводом информации в консоль
-from contextlib import redirect_stdout
-from io import StringIO
+# Подключение нового модуля логирования
+from src.shoppingcli.logger import setup_logging
 
-# Импорт функций и классов из лабораторной работы №8
+# Импорт функций и классов проекта
 from src.shoppingcli import (
     create_discount_applier,
     create_category_filter,
@@ -23,29 +22,13 @@ from src.shoppingcli import (
     __version__,
 )
 
-# Настройка журнала работы программы
-def setup_logging(verbose):
-    log_path = Path("data/app.log")
-
-    # Создание папки для журнала, если она отсутствует
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-
-    # Настройка формата и уровня логирования
-    logging.basicConfig(
-        filename=log_path,
-        filemode="a",
-        encoding="utf-8",
-        level=logging.DEBUG if verbose else logging.INFO,
-        format="[%(asctime)s] [%(levelname)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-
-# Запись сообщения в журнал
-def write_log(message, level=logging.INFO):
-    logging.log(level, message)
+# Получение логгера проекта
+logger = logging.getLogger("shoppingcli")
 
 # Обработка аргументов командной строки
 def parse_args():
+
+    # Создание обработчика аргументов
     parser = argparse.ArgumentParser(
         description="Shopping CLI — обработка корзины покупок",
         epilog="Пример: python main.py -i data/input.json --percent 10",
@@ -73,7 +56,7 @@ def parse_args():
         help="Режим работы программы",
     )
 
-    # Включение подробного вывода
+    # Включение подробного логирования
     parser.add_argument(
         "-v", "--verbose",
         action="store_true",
@@ -122,6 +105,7 @@ def parse_args():
         if not args.category.strip():
             parser.error("Категория не может быть пустой")
 
+    # Возвращение проверенных аргументов
     return args
 
 # Загрузка товаров из входного JSON-файла
@@ -138,8 +122,7 @@ def load_data(path):
 
     # Обработка пустого файла
     if not text.strip():
-        print("Предупреждение: входной файл пуст")
-        write_log("Входной файл пуст", logging.WARNING)
+        logger.warning("Входной файл пуст")
         return []
 
     # Преобразование JSON в объекты Python
@@ -147,51 +130,84 @@ def load_data(path):
 
     # Проверка типа входных данных
     if not isinstance(items, list):
-        raise ValueError("JSON должен содержать список товаров")
+        raise ValueError(
+            "JSON должен содержать список товаров"
+        )
 
     # Проверка каждого товара
     for item in items:
+
         # Товар должен быть представлен словарём
         if not isinstance(item, dict):
-            raise ValueError("Товар должен быть словарём")
+            raise ValueError(
+                "Товар должен быть словарём"
+            )
 
         # Проверка наличия обязательных полей
         if not all(
-            key in item for key in ("name", "price", "category")
+            key in item
+            for key in ("name", "price", "category")
         ):
-            raise ValueError("Отсутствуют обязательные поля товара")
+            raise ValueError(
+                "Отсутствуют обязательные поля товара"
+            )
 
-        # Проверка названия товара
+        # Проверка типа названия товара
         if not isinstance(item["name"], str):
-            raise ValueError("Название должно быть строкой")
+            raise ValueError(
+                "Название должно быть строкой"
+            )
 
+        # Запрет пустого названия
         if not item["name"].strip():
-            raise ValueError("Название не может быть пустым")
+            raise ValueError(
+                "Название не может быть пустым"
+            )
 
-        # Проверка категории товара
+        # Проверка типа категории
         if not isinstance(item["category"], str):
-            raise ValueError("Категория должна быть строкой")
+            raise ValueError(
+                "Категория должна быть строкой"
+            )
 
+        # Запрет пустой категории
         if not item["category"].strip():
-            raise ValueError("Категория не может быть пустой")
+            raise ValueError(
+                "Категория не может быть пустой"
+            )
 
-        # Проверка цены товара
+        # Получение цены товара
         price = item["price"]
 
+        # Проверка числового типа цены
         if type(price) not in (int, float):
-            raise ValueError("Цена должна быть числом")
+            raise ValueError(
+                "Цена должна быть числом"
+            )
 
         # Запрет отрицательных и бесконечных значений
         if not math.isfinite(price) or price < 0:
-            raise ValueError("Некорректная цена товара")
+            raise ValueError(
+                "Некорректная цена товара"
+            )
 
+        # Запись подробной информации о проверке
+        logger.debug(
+            "Товар прошёл проверку: %s",
+            item["name"]
+        )
+
+    # Возвращение проверенного списка товаров
     return items
 
 # Сохранение обработанных товаров в JSON-файл
 def save_data(path, items):
 
     # Создание выходной папки при необходимости
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     # Запись результата в файл
     with path.open("w", encoding="utf-8") as file:
@@ -203,8 +219,16 @@ def save_data(path, items):
             allow_nan=False,
         )
 
+    # Запись подробной информации о сохранении
+    logger.debug(
+        "Записано товаров: %s",
+        len(items)
+    )
+
 # Формирование списка операций обработки товаров
 def build_operations(args):
+
+    # Создание пустого списка операций
     operations = []
 
     # Добавление операции применения скидки
@@ -213,10 +237,22 @@ def build_operations(args):
             create_discount_applier(args.percent)
         )
 
+        # Запись информации о скидке
+        logger.debug(
+            "Добавлена скидка: %s%%",
+            args.percent
+        )
+
     # Добавление фильтрации по категории
     if args.category is not None:
         operations.append(
             create_category_filter(args.category)
+        )
+
+        # Запись информации о категории
+        logger.debug(
+            "Добавлена фильтрация: %s",
+            args.category
         )
 
     # Добавление операции начисления налога
@@ -225,45 +261,59 @@ def build_operations(args):
             create_tax_calculator(args.rate)
         )
 
+        # Запись информации о налоге
+        logger.debug(
+            "Добавлена ставка налога: %s",
+            args.rate
+        )
+
     # Предупреждение при отсутствии операций
     if not operations:
-        message = (
-            "Фильтры не заданы — возвращаются исходные данные"
+        logger.warning(
+            "Фильтры не заданы — "
+            "возвращаются исходные данные"
         )
-        print("Предупреждение:", message)
-        write_log(message, logging.WARNING)
 
+    # Запись количества созданных операций
+    logger.debug(
+        "Количество операций: %s",
+        len(operations)
+    )
+
+    # Возвращение списка операций
     return operations
 
 # Режим обработки данных через конвейер
 def mode_process(data, args):
 
+    # Запись информации о выбранном режиме
+    logger.info("Запущен режим обработки")
+
     # Получение списка операций
     operations = build_operations(args)
-    result = data
+
+    # Создание конвейера обработки
+    pipeline = CheckoutPipeline(operations)
 
     # Последовательное выполнение операций
-    for operation in operations:
-        pipeline = CheckoutPipeline([operation])
+    result = pipeline.process(data)
 
-        # Подробный вывод при наличии флага verbose
-        if args.verbose:
-            result = pipeline.process(result)
-        else:
-            # Скрытие промежуточных результатов
-            with redirect_stdout(StringIO()):
-                result = pipeline.process(result)
+    # Запись количества обработанных товаров
+    logger.info(
+        "Обработка завершена. Товаров: %s",
+        len(result)
+    )
 
-        # Запись результата операции в журнал
-        write_log(
-            f"Операция {operation.__name__}: "
-            f"товаров осталось {len(result)}"
-        )
-
+    # Возвращение результата
     return result
 
 # Режим анализа корзины покупок
 def mode_analyze(data, args):
+
+    # Запись информации о выбранном режиме
+    logger.info("Запущен режим анализа")
+
+    # Получение списка операций
     operations = build_operations(args)
 
     # Создание объекта класса ShoppingCart
@@ -271,23 +321,42 @@ def mode_analyze(data, args):
 
     # Применение операций к корзине
     for operation in operations:
+
+        # Выполнение операции
         cart(operation)
 
-        # Запись информации об операции
-        write_log(
-            f"Операция {operation.__name__}: "
-            f"товаров осталось {len(cart)}"
+        # Запись названия операции
+        logger.debug(
+            "Операция: %s",
+            operation.__name__
         )
 
-        # Вывод промежуточных результатов
-        if args.verbose:
-            print("\nОперация:", operation.__name__)
-            show_items(cart.get_items())
+        # Запись количества оставшихся товаров
+        logger.debug(
+            "Товаров осталось: %s",
+            len(cart)
+        )
+
+        # Запись промежуточного результата
+        logger.debug(
+            "Содержимое корзины: %s",
+            cart.get_items()
+        )
 
     # Вывод информации о корзине
-    print(cart)
-    print("Количество товаров:", len(cart))
-    print("История операций:", ", ".join(cart.history()))
+    logger.info("Корзина: %s", cart)
+
+    # Вывод количества товаров
+    logger.info(
+        "Количество товаров: %s",
+        len(cart)
+    )
+
+    # Вывод истории выполненных операций
+    logger.info(
+        "История операций: %s",
+        ", ".join(cart.history())
+    )
 
     # Возвращение обработанного списка товаров
     return cart.get_items()
@@ -298,22 +367,45 @@ def main() -> int:
     # Получение аргументов командной строки
     args = parse_args()
 
-    # Настройка журнала
+    # Настройка логирования в консоль и файл
     try:
-        setup_logging(args.verbose)
+        setup_logging(
+            Path("data/app.log"),
+            args.verbose
+        )
+
+    # Обработка ошибки создания журнала
     except OSError as error:
-        print("Ошибка создания журнала:", error)
+        logging.basicConfig(
+            level=logging.ERROR,
+            format="[%(levelname)s] %(message)s"
+        )
+
+        logging.error(
+            "Ошибка создания журнала: %s",
+            error
+        )
+
+        # Код ошибки записи
         return 2
 
     # Запись информации о запуске программы
-    write_log(f"Запуск Shopping CLI {__version__}")
-    write_log(f"Аргументы: {vars(args)}")
+    logger.info(
+        "Запуск Shopping CLI %s",
+        __version__
+    )
+
+    # Запись аргументов командной строки
+    logger.debug(
+        "Аргументы: %s",
+        vars(args)
+    )
 
     # Создание объектов путей
     input_path = Path(args.input)
     output_path = Path(args.output)
 
-    # Код успешного завершения программы
+    # Начальный код успешного завершения
     exit_code = 0
 
     try:
@@ -324,31 +416,52 @@ def main() -> int:
 
         # Обработка ошибки чтения файла
         except OSError as error:
-            print("Ошибка чтения:", error)
-            write_log(str(error), logging.ERROR)
+            logger.error(
+                "Ошибка чтения: %s",
+                error
+            )
+
             exit_code = 1
             return exit_code
 
         # Обработка неправильного формата данных
         except (ValueError, OverflowError) as error:
-            print("Ошибка формата данных:", error)
-            write_log(str(error), logging.ERROR)
+            logger.error(
+                "Ошибка формата данных: %s",
+                error
+            )
+
             exit_code = 3
             return exit_code
 
-        # Запись информации о загруженных данных
-        write_log(f"Загружен файл: {input_path}")
-        write_log(f"Количество загруженных товаров: {len(data)}")
-        write_log(f"Режим работы: {args.mode}")
+        # Запись информации о загруженном файле
+        logger.info(
+            "Загружен файл: %s",
+            input_path
+        )
 
-        # Выбор режима работы
+        # Запись количества загруженных товаров
+        logger.info(
+            "Количество загруженных товаров: %s",
+            len(data)
+        )
+
+        # Запись выбранного режима работы
+        logger.info(
+            "Режим работы: %s",
+            args.mode
+        )
+
+        # Выбор режима обработки данных
         if args.mode == "process":
             result = mode_process(data, args)
+
+        # Выбор режима анализа данных
         else:
             result = mode_analyze(data, args)
 
         # Вывод итогового списка товаров
-        print("\nИтоговые товары:")
+        logger.info("Итоговые товары:")
         show_items(result)
 
         # Сохранение результата
@@ -357,21 +470,32 @@ def main() -> int:
 
         # Обработка ошибки записи
         except (OSError, ValueError) as error:
-            print("Ошибка записи:", error)
-            write_log(str(error), logging.ERROR)
+            logger.error(
+                "Ошибка записи: %s",
+                error
+            )
+
             exit_code = 2
             return exit_code
 
         # Сообщение об успешном сохранении
-        print(f"\nРезультат сохранён в {output_path}")
-        write_log(f"Результат сохранён: {output_path}")
+        logger.info(
+            "Результат сохранён: %s",
+            output_path
+        )
 
+        # Возвращение кода завершения
         return exit_code
 
     # Запись информации о завершении программы
     finally:
-        write_log(f"Завершение программы. Код выхода: {exit_code}")
+        logger.info(
+            "Завершение программы. Код выхода: %s",
+            exit_code
+        )
 
 # Точка входа в программу
 if __name__ == "__main__":
+
+    # Запуск программы с кодом завершения
     sys.exit(main())
