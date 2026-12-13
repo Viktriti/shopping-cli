@@ -1,0 +1,14 @@
+﻿Name                                        Stmts   Miss  Cover   Missing
+-------------------------------------------------------------------------
+src\shoppingcli\__init__.py                     6      0   100%
+src\shoppingcli\analyzers\__init__.py           2      0   100%
+src\shoppingcli\analyzers\analyzer.py          34      0   100%
+src\shoppingcli\decorators\__init__.py          2      0   100%
+src\shoppingcli\decorators\tools.py            35      0   100%
+src\shoppingcli\factories\__init__.py           2      0   100%
+src\shoppingcli\factories\transformers.py      33      0   100%
+src\shoppingcli\logger.py                      23     23     0%   2-77
+src\shoppingcli\pipeline\__init__.py            3      0   100%
+src\shoppingcli\pipeline\processor.py          25      5    80%   15-25
+-------------------------------------------------------------------------
+TOTAL                                         165     28    83%
